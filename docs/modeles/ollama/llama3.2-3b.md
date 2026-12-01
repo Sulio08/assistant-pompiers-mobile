@@ -10,7 +10,20 @@ Voici les premiers résultats:
 
 ### Question générale
 
+Pour la question: "Quel est le rôle des pompiers?"
 
+Réponse correcte et plus courte que celles de Gemma : prévention, incendies, accidents, catastrophes naturelles, formation, conseil à la population. Une seule petite erreur de vocabulaire (« tuyaux de pompage »).
 
+![Réponse question générale](../../captures/Llama3.2.3B/1.png)
+
+![Statistiques question générale](../../captures/Llama3.2.3B/2.png)
 
 ### Question Précise:
+
+Pour la question: "Pendant combien de temps on a besoin pour refroidir une brûlure avec de l'eau ?"
+
+Réponse fausse et dangereuse. Le modèle ne donne aucune durée, dit qu'il est « généralement recommandé de ne pas utiliser d'eau » pour refroidir une brûlure, et conseille à la place un sac de glace ou de l'eau glacée. C'est l'inverse de la procédure officielle (eau tempérée pendant 10 à 20 minutes, pas de glace). Seul le conseil de consulter un médecin pour une brûlure grave est juste.
+
+![Réponse question précise](../../captures/Llama3.2.3B/3.png)
+
+![Statistiques question précise](../../captures/Llama3.2.3B/4.png)

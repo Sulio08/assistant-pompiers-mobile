@@ -1,23 +1,21 @@
+#  Fichier de mesure du temps de réponse des modèles avec Ollama
+
 import os
 import time
 import json
 import requests
 
-
-def moyenne(liste):
-    return sum(liste) / len(liste)
-
-
-def mediane(liste):
-    triee = sorted(liste)
-    n = len(triee)
-    milieu = n // 2
-    if n % 2 == 1:
-        return triee[milieu]
-    else:
-        return (triee[milieu - 1] + triee[milieu]) / 2
+# Le json est utilisé par rapport à Ollama, https://github.com/ollama/ollama/blob/main/docs/api.md#generate-a-completion
+# Les Réglages (à modifier avant chaque lancement)
 
 MODELE = "mistral:7b"
+
+URL = "http://127.0.0.1:11434/api/generate"
+
+FICHIER = "bench/csv_pc/resultatsmistral7b.csv"
+
+
+# Les 40 questions a partir des documents officiels
 
 QUESTIONS = [
     "Quels sont les signes d'un arrêt cardiaque chez un être humain adulte ?",
@@ -63,9 +61,31 @@ QUESTIONS = [
 ]
 
 
-URL = "http://127.0.0.1:11434/api/generate"
+# Les fonctions de calcul
 
-FICHIER = "bench/csv/resultatsmistral7b.csv"
+def moyenne(liste):
+    #  La somme des valeurs divisée par leur nombre
+    total = sum(liste)
+    nombre = len(liste)
+
+    return total / nombre
+
+
+def mediane(liste):
+    # La valeur au milieu après que la liste soit triée.
+    triee = sorted(liste)
+    n = len(triee)
+    milieu = n // 2
+
+    # nombre impair de valeurs : on prend celle du milieu
+    if n % 2 == 1:
+        return triee[milieu]
+    # nombre pair : moyenne des deux valeurs du milieu
+    else:
+        return (triee[milieu - 1] + triee[milieu]) / 2
+
+
+# Préparation du fichier CSV
 
 if not os.path.exists(FICHIER):
     f = open(FICHIER, "w", encoding="utf-8")
@@ -77,9 +97,14 @@ liste_premier_mot = []
 liste_nb_tokens = []
 liste_vitesse = []
 
+
+# On pose chaque question au modèle
+
 for question in QUESTIONS:
+
     print("Question :", question)
 
+    # La demande envoyée à Ollama
 
     demande = {
         "model": MODELE,
@@ -90,6 +115,7 @@ for question in QUESTIONS:
     if "qwen3" in MODELE:
         demande["think"] = False
 
+    # Envoi et réception de la réponse, morceau par morceau
 
     debut = time.time()
     reponse = requests.post(URL, json=demande, stream=True)
@@ -98,6 +124,7 @@ for question in QUESTIONS:
     temps_premier_mot = None
 
     for ligne in reponse.iter_lines():
+
         morceau = json.loads(ligne)
 
         if temps_premier_mot is None and morceau["response"] != "":
@@ -110,9 +137,14 @@ for question in QUESTIONS:
 
     fin = time.time()
 
+    # Calcul des mesures
+
     temps_total = fin - debut
     nb_tokens = donnees["eval_count"]
-    vitesse = nb_tokens / (donnees["eval_duration"] / 1000000000)
+    duree_ecriture = donnees["eval_duration"] / 1000000000
+    vitesse = nb_tokens / duree_ecriture
+
+    # Affichage
 
     print("Réponse :", texte[:200], "...")
     print("Temps total :", round(temps_total, 2), "s")
@@ -120,16 +152,32 @@ for question in QUESTIONS:
     print("Vitesse :", round(vitesse, 1), "tokens/s")
     print("-----")
 
-    reponse_propre = texte.replace(";", ",").replace("\n", " ")
+    # Enregistrement dans le CSV
+
+    reponse_propre = texte.replace(";", ",")
+    reponse_propre = reponse_propre.replace("\n", " ")
+
+    ligne_csv = MODELE + ";"
+    ligne_csv = ligne_csv + question + ";"
+    ligne_csv = ligne_csv + str(round(temps_total, 2)) + ";"
+    ligne_csv = ligne_csv + str(round(temps_premier_mot, 2)) + ";"
+    ligne_csv = ligne_csv + str(nb_tokens) + ";"
+    ligne_csv = ligne_csv + str(round(vitesse, 1)) + ";"
+    ligne_csv = ligne_csv + reponse_propre + "\n"
 
     f = open(FICHIER, "a", encoding="utf-8")
-    f.write(MODELE + ";" + question + ";" + str(round(temps_total, 2)) + ";" + str(round(temps_premier_mot, 2)) + ";" + str(nb_tokens) + ";" + str(round(vitesse, 1)) + ";" + reponse_propre + "\n")
+    f.write(ligne_csv)
     f.close()
+
+    # On garde les valeurs pour le résumé final
 
     liste_temps_total.append(temps_total)
     liste_premier_mot.append(temps_premier_mot)
     liste_nb_tokens.append(nb_tokens)
     liste_vitesse.append(vitesse)
+
+
+# Résumé : moyenne et médiane
 
 moy_total = moyenne(liste_temps_total)
 moy_premier_mot = moyenne(liste_premier_mot)
@@ -142,15 +190,24 @@ med_tokens = mediane(liste_nb_tokens)
 med_vitesse = mediane(liste_vitesse)
 
 print("===== RÉSUMÉ", MODELE, "sur", len(QUESTIONS), "questions =====")
-print("Temps total     : moyenne", round(moy_total, 2), "s | médiane", round(med_total, 2), "s")
-print("Premier mot     : moyenne", round(moy_premier_mot, 2), "s | médiane", round(med_premier_mot, 2), "s")
-print("Nombre de tokens: moyenne", round(moy_tokens), "| médiane", round(med_tokens))
-print("Vitesse         : moyenne", round(moy_vitesse, 1), "tokens/s | médiane", round(med_vitesse, 1), "tokens/s")
+print("Temps total      : moyenne", round(moy_total, 2), "s | médiane", round(med_total, 2), "s")
+print("Premier mot      : moyenne", round(moy_premier_mot, 2), "s | médiane", round(med_premier_mot, 2), "s")
+print("Nombre de tokens : moyenne", round(moy_tokens), "| médiane", round(med_tokens))
+print("Vitesse          : moyenne", round(moy_vitesse, 1), "tokens/s | médiane", round(med_vitesse, 1), "tokens/s")
+
+ligne_moyenne = MODELE + ";MOYENNE;"
+ligne_moyenne = ligne_moyenne + str(round(moy_total, 2)) + ";"
+ligne_moyenne = ligne_moyenne + str(round(moy_premier_mot, 2)) + ";"
+ligne_moyenne = ligne_moyenne + str(round(moy_tokens)) + ";"
+ligne_moyenne = ligne_moyenne + str(round(moy_vitesse, 1)) + "\n"
+
+ligne_mediane = MODELE + ";MEDIANE;"
+ligne_mediane = ligne_mediane + str(round(med_total, 2)) + ";"
+ligne_mediane = ligne_mediane + str(round(med_premier_mot, 2)) + ";"
+ligne_mediane = ligne_mediane + str(round(med_tokens)) + ";"
+ligne_mediane = ligne_mediane + str(round(med_vitesse, 1)) + "\n"
 
 f = open(FICHIER, "a", encoding="utf-8")
-f.write(MODELE + ";MOYENNE;" + str(round(moy_total, 2)) + ";" + str(round(moy_premier_mot, 2)) + ";" + str(round(moy_tokens)) + ";" + str(round(moy_vitesse, 1)) + "\n")
-f.write(MODELE + ";MEDIANE;" + str(round(med_total, 2)) + ";" + str(round(med_premier_mot, 2)) + ";" + str(round(med_tokens)) + ";" + str(round(med_vitesse, 1)) + "\n")
+f.write(ligne_moyenne)
+f.write(ligne_mediane)
 f.close()
-
-
-

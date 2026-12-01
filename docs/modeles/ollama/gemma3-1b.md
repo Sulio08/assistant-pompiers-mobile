@@ -10,9 +10,20 @@ Voici les premiers résultats:
 
 ### Question générale:
 
+Pour la question: "Quel est le rôle des pompiers?"
 
+Réponse complète et bien organisée (prévention, intervention, secours), mais très longue pour une question simple. Elle contient des erreurs : les pompiers « aident à la reconstruction », et un site « Pompiers Français (FPFP) » qui n'existe pas sous ce nom.
 
+![Réponse question générale](../../captures/Gemma3.1B/1.png)
 
-
+![Statistiques question générale](../../captures/Gemma3.1B/2.png)
 
 ### Question Précise:
+
+Pour la question: "Pendant combien de temps on a besoin pour refroidir une brûlure avec de l'eau ?"
+
+La durée donnée est juste (10 à 20 minutes) et le modèle déconseille la glace. Mais la réponse se contredit : elle dit aussi qu'il ne faut « absolument pas refroidir une brûlure avec de l'eau » et conclut que « la principale priorité est de NE PAS refroidir la brûlure ». C'est dangereux sur le terrain. Les liens donnés en fin de réponse sont en partie inventés.
+
+![Réponse question précise](../../captures/Gemma3.1B/3.png)
+
+![Statistiques question précise](../../captures/Gemma3.1B/4.png)

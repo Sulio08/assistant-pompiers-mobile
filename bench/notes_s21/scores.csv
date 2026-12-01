@@ -1,0 +1,4 @@
+modele;Secours /20;Incendie /20;Matériel /20;Pièges /20;Total /80;Score %
+gemma3:1b;5;5;4;7;21;26 %
+qwen3:1.7b;8;8;2;5;23;29 %
+llama3.2:1b;2;1;0;10;13;16 %
